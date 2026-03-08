@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Parent Onboarding</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: #E8D5C4;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            touch-action: pan-y;
+        }
+        
+        .phone-frame {
+            width: 375px;
+            height: 812px;
+            background: white;
+            border-radius: 40px;
+            box-shadow: 0 25px 80px rgba(0,0,0,0.15);
+            overflow: hidden;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .content {
+            flex: 1;
+            position: relative;
+            padding: 50px 25px 20px;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .header { 
+            padding: 0 5px;
+            margin-bottom: 25px;
+            transition: opacity 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94),
+                        transform 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+        }
+        
+        .header.hidden {
+            opacity: 0;
+            transform: translateY(-30px);
+            pointer-events: none;
+        }
+        
+        .title {
+            font-size: 32px;
+            font-weight: 400;
+            color: #1a1a1a;
+            margin-bottom: 12px;
+            letter-spacing: -0.5px;
+        }
+        
+        .subtitle {
+            font-size: 18px;
+            color: #666;
+            line-height: 1.5;
+        }
+        
+        .carousel-container {
+            flex: 1;
+            position: relative;
+            overflow: visible;
+            margin: 0 -25px;
+            touch-action: pan-x;
+            user-select: none;
+            -webkit-user-select: none;
+            z-index: 10;
+        }
+        
+        .carousel-container.locked {
+            touch-action: none;
+            pointer-events: none;
+        }
+        
+        .carousel-container.locked .card {
+            pointer-events: auto;
+            cursor: pointer;
+        }
+        
+        .carousel-track {
+            display: flex;
+            height: 100%;
+            will-change: transform;
+            touch-action: pan-x;
+        }
+        
+        .carousel-track.dragging {
+            transition: none !important;
+        }
+        
+        .carousel-track.animating {
+            transition: transform 0.35s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+        }
+        
+        .card-wrapper {
+            min-width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-start;
+            padding: 10px 25px 0;
+            transition: transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        
+        .card-wrapper.lifted {
+            transform: translateY(-100px);
+        }
+        
+        .card {
+            width: 100%;
+            max-height: 380px;
+            border-radius: 28px;
+            padding: 40px 30px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            transition: transform 0.35s cubic-bezier(0.25, 0.46, 0.45, 0.94), 
+                        box-shadow 0.35s ease;
+            transform: scale(0.95);
+            box-shadow: 0 8px 32px rgba(0,0,0,0.1);
+            cursor: pointer;
+            -webkit-tap-highlight-color: transparent;
+            flex-shrink: 0;
+        }
+        
+        .card-wrapper.active .card {
+            transform: scale(1.04);
+            box-shadow: 0 25px 70px rgba(0,0,0,0.22);
+        }
+        
+        .card-wrapper.lifted .card {
+            transform: scale(1.04);
+            box-shadow: 0 35px 90px rgba(0,0,0,0.35);
+        }
+        
+        .card-1 { background: linear-gradient(145deg, #7A9B8A 0%, #6B8B7A 100%); }
+        .card-2 { background: linear-gradient(145deg, #D4958A 0%, #C4857A 100%); }
+        .card-3 { background: linear-gradient(145deg, #6B8FA3 0%, #5C7F94 100%); }
+        .card-4 { background: linear-gradient(145deg, #9B8AA8 0%, #8C7A99 100%); }
+        .card-5 { background: linear-gradient(145deg, #C4A77D 0%, #B5976E 100%); }
+        
+        .illustration {
+            width: 180px;
+            height: 180px;
+            margin-bottom: 30px;
+            filter: drop-shadow(0 15px 40px rgba(0,0,0,0.25));
+            transition: transform 0.35s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+            pointer-events: none;
+        }
+        
+        .card-wrapper.active .illustration {
+            transform: scale(1.1) translateY(-8px);
+        }
+        
+        .card-wrapper.lifted .illustration {
+            transform: scale(1.15) translateY(-12px);
+        }
+        
+        .card-text {
+            color: white;
+            font-size: 18px;
+            text-align: center;
+            line-height: 1.7;
+            text-shadow: 0 2px 12px rgba(0,0,0,0.15);
+            font-weight: 400;
+            pointer-events: none;
+        }
+        
+        /* Audio Waveform */
+        .waveform {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            height: 60px;
+            margin-top: 25px;
+            opacity: 0;
+            transform: translateY(20px) scale(0.9);
+            transition: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+            pointer-events: none;
+        }
+        
+        .card-wrapper.lifted .waveform {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+        }
+        
+        .wave-bar {
+            width: 3px;
+            background: linear-gradient(to top, #999 0%, #666 50%, #999 100%);
+            border-radius: 2px;
+            transition: height 0.1s ease;
+        }
+        
+        .pagination {
+            display: flex;
+            justify-content: center;
+            gap: 12px;
+            padding: 30px 25px;
+            transition: opacity 0.35s ease, transform 0.35s ease, visibility 0.35s;
+        }
+        
+        .pagination.hidden {
+            opacity: 0;
+            visibility: hidden;
+            transform: translateY(20px);
+            pointer-events: none;
+        }
+        
+        .dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: #ddd;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            border: none;
+            padding: 0;
+        }
+        
+        .dot.active { 
+            background: #555; 
+            transform: scale(1.4);
+            box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+        }
+        
+        .dot:hover:not(.active) { transform: scale(1.2); background: #bbb; }
+        
+        .home-indicator {
+            position: absolute;
+            bottom: 8px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 134px;
+            height: 5px;
+            background: #000;
+            border-radius: 3px;
+            transition: opacity 0.35s ease;
+        }
+        
+        .home-indicator.hidden {
+            opacity: 0.2;
+        }
+        
+        .side-button {
+            position: absolute;
+            width: 3px;
+            background: #E8D5C4;
+            border-radius: 2px;
+        }
+        .side-button.left { left: -3px; }
+        .side-button.right { right: -3px; }
+        .volume-up { top: 120px; height: 30px; }
+        .volume-down { top: 160px; height: 30px; }
+        .power { top: 140px; height: 50px; }
+    </style>
+</head>
+<body>
+    <div class="phone-frame">
+        <div class="side-button left volume-up"></div>
+        <div class="side-button left volume-down"></div>
+        <div class="side-button right power"></div>
+        
+        <div class="content">
+            <div class="header" id="header">
+                <h1 class="title">Hi, Parent!</h1>
+                <p class="subtitle">Discover the extraordinary<br>in their curiosity.</p>
+            </div>
+            
+            <div class="carousel-container" id="container">
+                <div class="carousel-track animating" id="track">
+                    <div class="card-wrapper active" data-index="0">
+                        <div class="card card-1">
+                            <div class="illustration">
+                                <svg viewBox="0 0 200 200">
+                                    <defs><filter id="m"><feDropShadow dx="3" dy="6" stdDeviation="4" flood-opacity="0.25"/></filter><linearGradient id="g1" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#F8F8F8"/><stop offset="100%" stop-color="#E5E5E5"/></linearGradient></defs>
+                                    <path d="M100 25 A65 65 0 1 1 100 155 A48 48 0 1 0 100 25Z" fill="url(#g1)" filter="url(#m)"/><circle cx="82" cy="65" r="6" fill="#D5D5D5" opacity="0.6"/><circle cx="108" cy="88" r="4" fill="#D5D5D5" opacity="0.5"/><circle cx="95" cy="112" r="5" fill="#D5D5D5" opacity="0.4"/><g fill="white"><circle cx="40" cy="42" r="3" opacity="0.9"/><circle cx="160" cy="38" r="2.5" opacity="0.85"/><circle cx="172" cy="78" r="2" opacity="0.75"/><circle cx="35" cy="88" r="2" opacity="0.65"/><circle cx="165" cy="125" r="3" opacity="0.85"/><circle cx="48" cy="138" r="2.5" opacity="0.75"/></g>
+                                </svg>
+                            </div>
+                            <p class="card-text">What's the one adventure<br>your child wants to<br>take right now?</p>
+                        </div>
+                        <div class="waveform" id="waveform-0"></div>
+                    </div>
+
+                    <div class="card-wrapper" data-index="1">
+                        <div class="card card-2">
+                            <div class="illustration">
+                                <svg viewBox="0 0 200 200">
+                                    <defs><linearGradient id="wg" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#2C5F6E"/><stop offset="50%" stop-color="#4A8A9A"/><stop offset="100%" stop-color="#6BA3B0"/></linearGradient><filter id="s"><feDropShadow dx="3" dy="6" stdDeviation="4" flood-opacity="0.25"/></filter></defs>
+                                    <circle cx="100" cy="100" r="85" fill="url(#wg)" filter="url(#s)"/><path d="M25 100 Q48 70 82 85 T138 72 T182 88" stroke="rgba(255,255,255,0.92)" stroke-width="8" fill="none" stroke-linecap="round"/><path d="M32 118 Q60 90 95 105 T148 93 T175 110" stroke="rgba(255,255,255,0.75)" stroke-width="6" fill="none" stroke-linecap="round"/><ellipse cx="72" cy="72" rx="8" ry="4.5" fill="rgba(255,255,255,0.95)"/><ellipse cx="108" cy="63" rx="5.5" ry="3" fill="rgba(255,255,255,0.9)"/><circle cx="60" cy="65" r="3" fill="white" opacity="0.9"/>
+                                </svg>
+                            </div>
+                            <p class="card-text">What's the tea children<br>and in the sea wave?</p>
+                        </div>
+                        <div class="waveform" id="waveform-1"></div>
+                    </div>
+
+                    <div class="card-wrapper" data-index="2">
+                        <div class="card card-3">
+                            <div class="illustration">
+                                <svg viewBox="0 0 200 200">
+                                    <defs><filter id="b"><feDropShadow dx="3" dy="6" stdDeviation="4" flood-opacity="0.25"/></filter><linearGradient id="g2" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#F8F8F8"/><stop offset="100%" stop-color="#E8E8E8"/></linearGradient></defs>
+                                    <g filter="url(#b)"><ellipse cx="110" cy="85" rx="38" ry="22" fill="url(#g2)"/><circle cx="140" cy="68" r="17" fill="url(#g2)"/><path d="M152 65 L170 70 L152 75 Z" fill="#FFB347"/><circle cx="143" cy="64" r="2.2" fill="#333"/><path d="M90 78 Q62 50 38 72 Q55 90 80 83" fill="white" opacity="0.92"/><path d="M75 92 Q52 80 40 92 L52 105 Z" fill="white" opacity="0.9"/></g><g transform="translate(-22, 35)" opacity="0.82"><ellipse cx="100" cy="108" rx="24" ry="14" fill="url(#g2)"/><circle cx="125" cy="98" r="12" fill="url(#g2)"/><path d="M135 95 L148 100 L135 105 Z" fill="#FFB347"/></g>
+                                </svg>
+                            </div>
+                            <p class="card-text">What is the bird when<br>flight, cloud,<br>hide?</p>
+                        </div>
+                        <div class="waveform" id="waveform-2"></div>
+                    </div>
+
+                    <div class="card-wrapper" data-index="3">
+                        <div class="card card-4">
+                            <div class="illustration">
+                                <svg viewBox="0 0 200 200">
+                                    <defs><filter id="mtn"><feDropShadow dx="3" dy="6" stdDeviation="4" flood-opacity="0.25"/></filter><linearGradient id="g4" x1="0%" y1="100%" x2="0%" y2="0%"><stop offset="0%" stop-color="#8B7355"/><stop offset="50%" stop-color="#A0826D"/><stop offset="100%" stop-color="#B8A089"/></linearGradient></defs>
+                                    <path d="M20 140 L58 52 L95 140 Z" fill="url(#g4)" filter="url(#mtn)"/><path d="M70 140 L115 42 L160 140 Z" fill="#C4B5A0" filter="url(#mtn)"/><path d="M125 140 L158 72 L190 140 Z" fill="#B8A895" filter="url(#mtn)"/><path d="M58 52 L72 82 L45 82 Z" fill="white" opacity="0.92"/><path d="M115 42 L132 75 L98 75 Z" fill="white" opacity="0.92"/><circle cx="38" cy="118" r="10" fill="#5D6B4F" opacity="0.85"/><circle cx="168" cy="115" r="12" fill="#5D6B4F" opacity="0.75"/>
+                                </svg>
+                            </div>
+                            <p class="card-text">What mountain would<br>your child love to<br>explore today?</p>
+                        </div>
+                        <div class="waveform" id="waveform-3"></div>
+                    </div>
+
+                    <div class="card-wrapper" data-index="4">
+                        <div class="card card-5">
+                            <div class="illustration">
+                                <svg viewBox="0 0 200 200">
+                                    <defs><filter id="sun"><feDropShadow dx="3" dy="6" stdDeviation="4" flood-opacity="0.25"/></filter><radialGradient id="g5"><stop offset="0%" stop-color="#FFE55C"/><stop offset="60%" stop-color="#FFB347"/><stop offset="100%" stop-color="#FF9A3D"/></radialGradient></defs>
+                                    <circle cx="100" cy="78" r="42" fill="url(#g5)" filter="url(#sun)"/><g stroke="#FFD93D" stroke-width="4" stroke-linecap="round"><line x1="100" y1="18" x2="100" y2="5"/><line x1="100" y1="138" x2="100" y2="151"/><line x1="40" y1="78" x2="27" y2="78"/><line x1="160" y1="78" x2="173" y2="78"/><line x1="58" y1="35" x2="48" y2="25"/><line x1="142" y1="35" x2="152" y2="25"/><line x1="58" y1="121" x2="48" y2="131"/><line x1="142" y1="121" x2="152" y2="131"/></g><g transform="translate(42, 142)"><circle cx="0" cy="0" r="10" fill="#FF6B6B"/><circle cx="0" cy="0" r="4" fill="#FFE66D"/><line x1="0" y1="10" x2="0" y2="32" stroke="#5D6B4F" stroke-width="3"/></g><g transform="translate(100, 155)"><circle cx="0" cy="0" r="9" fill="#9B59B6"/><circle cx="0" cy="0" r="3.5" fill="#FFE66D"/><line x1="0" y1="9" x2="0" y2="29" stroke="#5D6B4F" stroke-width="3"/></g><g transform="translate(158, 145)"><circle cx="0" cy="0" r="11" fill="#E74C3C"/><circle cx="0" cy="0" r="4.5" fill="#FFE66D"/><line x1="0" y1="11" x2="0" y2="34" stroke="#5D6B4F" stroke-width="3"/></g>
+                                </svg>
+                            </div>
+                            <p class="card-text">What sunshine brings<br>your child the most<br>joy today?</p>
+                        </div>
+                        <div class="waveform" id="waveform-4"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="pagination" id="pagination">
+            <button class="dot active" data-i="0"></button>
+            <button class="dot" data-i="1"></button>
+            <button class="dot" data-i="2"></button>
+            <button class="dot" data-i="3"></button>
+            <button class="dot" data-i="4"></button>
+        </div>
+        <div class="home-indicator" id="homeIndicator"></div>
+    </div>
+    
+    <script>
+        const container = document.getElementById('container');
+        const track = document.getElementById('track');
+        const header = document.getElementById('header');
+        const pagination = document.getElementById('pagination');
+        const homeIndicator = document.getElementById('homeIndicator');
+        const wrappers = document.querySelectorAll('.card-wrapper');
+        const dots = document.querySelectorAll('.dot');
+        const cards = document.querySelectorAll('.card');
+        
+        let current = 0;
+        const total = wrappers.length;
+        let isDragging = false;
+        let startX = 0;
+        let currentX = 0;
+        let startTranslate = 0;
+        let isLifted = false;
+        
+        // Create waveform bars
+        const waveforms = document.querySelectorAll('.waveform');
+        const barCounts = [25, 25, 25, 25, 25];
+        const waveIntervals = [];
+        
+        waveforms.forEach((wf, idx) => {
+            const count = barCounts[idx];
+            // Create symmetric waveform pattern (low -> high -> low)
+            for (let i = 0; i < count; i++) {
+                const bar = document.createElement('div');
+                bar.className = 'wave-bar';
+                // Calculate height based on position (symmetric)
+                const center = (count - 1) / 2;
+                const dist = Math.abs(i - center);
+                const maxHeight = 48;
+                const minHeight = 6;
+                const baseHeight = maxHeight - (dist / center) * (maxHeight - minHeight);
+                bar.style.height = baseHeight + 'px';
+                bar.dataset.baseHeight = baseHeight;
+                bar.dataset.index = i;
+                wf.appendChild(bar);
+            }
+        });
+        
+        // Animate waveform
+        function startWaveAnimation(index) {
+            const wf = waveforms[index];
+            if (!wf) return;
+            const bars = wf.querySelectorAll('.wave-bar');
+            
+            const animate = () => {
+                if (!wrappers[index].classList.contains('lifted')) return;
+                
+                bars.forEach((bar, i) => {
+                    const baseHeight = parseFloat(bar.dataset.baseHeight);
+                    // Add random variation
+                    const variation = (Math.random() - 0.5) * 20;
+                    const newHeight = Math.max(4, Math.min(52, baseHeight + variation));
+                    bar.style.height = newHeight + 'px';
+                });
+            };
+            
+            const interval = setInterval(animate, 80);
+            waveIntervals[index] = interval;
+        }
+        
+        function stopWaveAnimation(index) {
+            if (waveIntervals[index]) {
+                clearInterval(waveIntervals[index]);
+                waveIntervals[index] = null;
+            }
+            // Reset heights
+            const wf = waveforms[index];
+            if (wf) {
+                const bars = wf.querySelectorAll('.wave-bar');
+                bars.forEach(bar => {
+                    bar.style.height = bar.dataset.baseHeight + 'px';
+                });
+            }
+        }
+        
+        // Card click to lift
+        cards.forEach((card, index) => {
+            card.addEventListener('click', (e) => {
+                if (isDragging) return;
+                
+                if (index === current) {
+                    toggleLift();
+                }
+            });
+        });
+        
+        function toggleLift() {
+            isLifted = !isLifted;
+            const activeWrapper = wrappers[current];
+            
+            if (isLifted) {
+                activeWrapper.classList.add('lifted');
+                header.classList.add('hidden');
+                pagination.classList.add('hidden');
+                homeIndicator.classList.add('hidden');
+                container.classList.add('locked');
+                startWaveAnimation(current);
+            } else {
+                activeWrapper.classList.remove('lifted');
+                header.classList.remove('hidden');
+                pagination.classList.remove('hidden');
+                homeIndicator.classList.remove('hidden');
+                container.classList.remove('locked');
+                stopWaveAnimation(current);
+            }
+        }
+        
+        function setTranslate(x) {
+            track.style.transform = `translateX(${x}px)`;
+        }
+        
+        function update(index) {
+            if (isLifted) {
+                stopWaveAnimation(current);
+                isLifted = false;
+                header.classList.remove('hidden');
+                pagination.classList.remove('hidden');
+                homeIndicator.classList.remove('hidden');
+                container.classList.remove('locked');
+            }
+            wrappers.forEach(w => w.classList.remove('lifted'));
+            
+            current = index;
+            const translateX = -index * container.offsetWidth;
+            
+            track.classList.remove('dragging');
+            track.classList.add('animating');
+            setTranslate(translateX);
+            
+            wrappers.forEach((w, i) => w.classList.toggle('active', i === index));
+            dots.forEach((d, i) => d.classList.toggle('active', i === index));
+        }
+        
+        function next() {
+            if (current < total - 1) update(current + 1);
+        }
+        
+        function prev() {
+            if (current > 0) update(current - 1);
+        }
+        
+        dots.forEach((dot, i) => dot.addEventListener('click', () => {
+            if (!isLifted) update(i);
+        }));
+        
+        container.addEventListener('touchstart', (e) => {
+            if (isLifted) return;
+            isDragging = true;
+            startX = e.touches[0].clientX;
+            startTranslate = -current * container.offsetWidth;
+            track.classList.remove('animating');
+            track.classList.add('dragging');
+        }, { passive: true });
+        
+        container.addEventListener('touchmove', (e) => {
+            if (!isDragging || isLifted) return;
+            currentX = e.touches[0].clientX;
+            const diff = currentX - startX;
+            setTranslate(startTranslate + diff);
+        }, { passive: true });
+        
+        container.addEventListener('touchend', () => {
+            if (!isDragging) return;
+            isDragging = false;
+            
+            const diff = currentX - startX;
+            const threshold = container.offsetWidth * 0.15;
+            
+            if (Math.abs(diff) > threshold) {
+                if (diff > 0 && current > 0) prev();
+                else if (diff < 0 && current < total - 1) next();
+                else update(current);
+            } else {
+                update(current);
+            }
+        });
+        
+        container.addEventListener('mousedown', (e) => {
+            if (isLifted) return;
+            isDragging = true;
+            startX = e.clientX;
+            startTranslate = -current * container.offsetWidth;
+            track.classList.remove('animating');
+            track.classList.add('dragging');
+        });
+        
+        container.addEventListener('mousemove', (e) => {
+            if (!isDragging || isLifted) return;
+            e.preventDefault();
+            currentX = e.clientX;
+            const diff = currentX - startX;
+            setTranslate(startTranslate + diff);
+        });
+        
+        container.addEventListener('mouseup', () => {
+            if (!isDragging) return;
+            isDragging = false;
+            
+            const diff = currentX - startX;
+            const threshold = container.offsetWidth * 0.15;
+            
+            if (Math.abs(diff) > threshold) {
+                if (diff > 0 && current > 0) prev();
+                else if (diff < 0 && current < total - 1) next();
+                else update(current);
+            } else {
+                update(current);
+            }
+        });
+        
+        container.addEventListener('mouseleave', () => {
+            if (isDragging) {
+                isDragging = false;
+                update(current);
+            }
+        });
+        
+        update(0);
+        window.addEventListener('resize', () => update(current));
+    </script>
+</body>
+</html>
